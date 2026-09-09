@@ -1,15 +1,11 @@
 # Portable Agents
 
-Portable Agents (PA) compiles a directory of Lua and structural Markdown modules into an immutable image. Every invocation runs in a fresh trusted Lua 5.5 state; every `pa.run` evaluation runs in a fresh restricted state.
+Portable Agents compiles Lua and Markdown source modules into one immutable Image and executes calls in fresh Lua 5.5 states.
 
-## Guides
+Its rule is:
 
-- [Package Language](Package-Language)
-- [Embedding](Embedding)
-- [Authority and Calls](Authority-and-Calls)
+> Zig supplies mechanisms. Private Lua composes policy. Lua values define interfaces. Ordinary module/member paths locate them. Identity describes the actor represented by an interface. Mounts only extend eval `require`.
 
-## Runtime boundaries
+`Agent` is the only long-lived PA object. It owns the source location, stable Identity, current Image, `std.Io`, shared HTTP client, runtime mounts, and publication mutex.
 
-Inputs, yields, returns, process output, HTTP bodies, files, handles, calls, and signed returns are byte strings. The embedding application owns model loops, persistence, memory, and event semantics.
-
-PA requires Zig 0.16.x and a caller-provided `std.Io`.
+Private source is trusted and uses normal Lua `package` and `require`. Generated eval code receives a detached environment containing only interface modules and runtime mounts.
