@@ -37,7 +37,7 @@ local one = pa.eval(source, input)
 local many = pa.eval({ source_a, source_b }, input)
 ```
 
-Each script receives a fresh state pinned to the parent Image. The state first reconstructs the selected private interface, then executes text-only generated Lua under a detached environment. Public `require` sees only interface fields and runtime mounts. Batch jobs run through `std.Io.Group`, settle together, and retain input order.
+Each script receives a fresh state pinned to the parent Image. The state first reconstructs the selected private interface, then executes text-only generated Lua under a detached environment. Public `require` sees only interface fields and runtime mounts. Batch eval allocates one private `std.Io.Future` per source. The parent task exclusively owns, settles, and releases those Futures in input order; after cancellation is observed it cancels every remaining Future before releasing storage. PA exposes no Future API.
 
 ## Markdown
 

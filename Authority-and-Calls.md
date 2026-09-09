@@ -33,4 +33,6 @@ Eval receives no ambient `pa`, private `_G`, private `package`, filesystem searc
 
 `pa.process(executable)` freezes command selection and never invokes a shell, but it is not an operating-system sandbox. The selected executable runs with the PA process credentials, inherited environment, and inherited working directory; private Lua must treat that entire behavior as the granted authority.
 
+Native representation transitions are validated before use. Filesystem roots, relative path components, process executables, and argv elements cannot contain embedded NUL. HTTP origins and relative request targets cannot contain literal ASCII controls, space, or DEL; correctly percent-encoded URI data remains valid. These checks protect the exact operation selected by Lua rather than treating byte quotas as authority controls.
+
 PA core contains no routing, RPC, signed handles, service discovery, or remote identity verification. External agent proxies are ordinary mount values supplied by the embedder.
