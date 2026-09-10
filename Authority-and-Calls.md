@@ -1,9 +1,9 @@
 # Authority and calls
 
-An Agent call resolves an ordinary Lua path:
+An Agent call resolves an ordinary Lua path under a protected Lua call:
 
 ```text
-require(entry.module)
+value = require(entry.module)
 value = value[entry.members[0]]
 value = value[entry.members[1]]
 ```
@@ -29,10 +29,10 @@ selected interface string fields
 
 Eval receives no ambient `pa`, private `_G`, private `package`, filesystem searchers, native loader, `io`, `os`, `debug`, `load`, `pcall`, or coroutine facility. A published value may intentionally close over private authority; that reachable closure is the grant.
 
-`pa.self()` returns a callable interface for the current Agent and Entry. Calling it performs a new normal Agent call, including source freshness checking, while the outer call remains pinned to its Image.
+`pa.self()` returns a callable interface for the current Agent, Entry, and Image. Calling it performs another isolated call pinned to that same immutable Image.
 
-`pa.process(executable)` freezes command selection and never invokes a shell, but it is not an operating-system sandbox. The selected executable runs with the PA process credentials, inherited environment, and inherited working directory; private Lua must treat that entire behavior as the granted authority.
+`pa.process(executable)` freezes command selection and never invokes a shell, but it is not an operating-system sandbox. The selected executable runs with the PA process credentials, inherited environment, and inherited working directory; private Lua must treat that entire behavior as granted authority.
 
-Native representation transitions are validated before use. Filesystem roots, relative path components, process executables, and argv elements cannot contain embedded NUL. HTTP origins and relative request targets cannot contain literal ASCII controls, space, or DEL; correctly percent-encoded URI data remains valid. These checks protect the exact operation selected by Lua rather than treating byte quotas as authority controls.
+Native representation transitions are validated before use. Filesystem roots, relative path components, process executables, and argv elements cannot contain embedded NUL. HTTP origins and relative request targets cannot contain literal ASCII controls, space, or DEL; correctly percent-encoded URI data remains valid. These checks protect the operation selected by Lua rather than treating byte quotas as authority controls.
 
-PA core contains no routing, RPC, signed handles, service discovery, or remote identity verification. External agent proxies are ordinary mount values supplied by the embedder.
+PA core contains no routing, RPC, signed handles, service discovery, remote identity verification, reload publication, or source watcher. External agent proxies are ordinary mount values supplied by the embedder.
