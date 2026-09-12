@@ -7,7 +7,8 @@ capability = require(entry)
 ```
 
 The module must return `pa.capability(call, exports?)`. A capability accepts and
-returns bytes and carries its creating Agent's opaque `AgentId`.
+returns bytes and carries its creating Agent's `AgentId` for continuity, not
+authentication against trusted Image code.
 
 Every export must already be a capability. Returning a capability makes a
 private module eligible; adding it to the selected entry's export table
