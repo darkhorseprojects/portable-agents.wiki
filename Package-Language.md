@@ -48,6 +48,8 @@ source order.
 
 ## Markdown
 
-Markdown projects headings, prose, lists, tables, and fences into a local
-`document` table. Lua fences share module scope; without them the module returns
-`document`.
+Markdown translation defines a module-local `document()` function. Each call
+projects headings, prose, lists, tables, and non-Lua fences into a fresh table.
+Lua fences share module scope and may call `document()` explicitly; if none do,
+no document table is materialized. A module without Lua fences returns
+`document()` automatically.
