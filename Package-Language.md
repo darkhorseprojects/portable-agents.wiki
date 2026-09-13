@@ -106,11 +106,27 @@ import itself; its own Image modules already use normal trusted `require`.
 
 ## Markdown
 
-Markdown translation passes a generated projector to
-`require("pa").document(projector)`. The result is a module-local function. Each
-call projects headings, prose, lists, tables, and non-Lua fences into a fresh
-table. Lua fences share module scope. A module without Lua fences returns the
-document function, so no table is built until it is called.
+Markdown translation materializes headings, prose, lists, tables, and non-Lua
+fences into one module-local document table. Lua fences share module scope but
+receive no bare `document` helper. They obtain the table explicitly from PA:
 
-A mixed private module may expose the document as an explicit member or consume
-only the sections it needs. Mutating a projected table affects that result only.
+```lua
+local document = require("pa").document()
+```
+
+The table and its nested tables are read-only. Repeated calls in the same module
+return the same table. The binding belongs to that Markdown module, including
+functions that call its local `require` after module initialization; unrelated
+Lua modules cannot retrieve it from the base `pa` module.
+
+A Markdown module without Lua fences returns the table itself. Lua fences
+control a mixed module's return value. To share its document with other modules,
+return the table explicitly rather than a getter function:
+
+```lua
+return require("pa").document()
+```
+
+Trusted code can deliberately bypass Lua read-only table conventions with
+`rawset`, the debug library, or native code. Document immutability is an API
+invariant, not a sandbox boundary.
