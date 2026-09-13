@@ -26,13 +26,14 @@ The caller supplies one flat Import list. Each capability appears under its
 Import name in trusted `package.preload` and Eval `require`.
 
 Each Import retains an independent trusted Lua state for its enclosing call.
-Repeated calls share that state, but Agent calls and batch Eval sources share no
-Lua state. Only bytes and Agent IDs cross states.
+Repeated invocations of that imported capability within one call share the
+state, but Agent calls and batch Eval sources share no Lua state. Only bytes and
+Agent IDs cross states.
 
 Every Eval source has fresh trusted and restricted states. Batch sources run
-concurrently in input order. Eval has no `pa`, private globals, filesystem or
-native loaders, `io`, `os`, `debug`, dynamic loading, protected calls, metatable
-access, or coroutines.
+concurrently in input order. Eval has no `pa`, `package`, private globals,
+filesystem or native loaders, `io`, `os`, `debug`, dynamic loading, protected
+calls, metatable access, or coroutines.
 
 Allocation and instruction limits apply per state. Process embedding supplies
 hard wall-clock policy. Trusted package code owns all application policy.

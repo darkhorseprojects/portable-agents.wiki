@@ -39,13 +39,14 @@ const output = yield * agent.call("entries.readonly", input, [{
 `make` uses Effect Crypto when no `agentId` is supplied. Calls require
 `ChildProcessSpawner`; the SDK imports no runtime-specific or FFI API.
 
-Each call starts one scoped `agent call <source>` process. The SDK writes one
-JSON request, closes stdin, and reads one JSON result. Interruption terminates
-the process. Bytes and Agent IDs use padded base64; records have no arbitrary
-size limit.
+Each call starts one scoped `agent call` process. The SDK writes one JSON
+request, closes stdin, and reads one JSON result. Interruption terminates the
+process. Bytes and Agent IDs use padded base64; records have no arbitrary size
+limit.
 
-The root Agent's binary executes the call. Each flat Import supplies source, ID,
-limits, and entry.
+The root Agent's binary executes the call. The request contains each distinct
+Agent once; flat Imports reference those Agents by index. Omitted limits use the
+binary's defaults.
 
 ## Distribution
 
