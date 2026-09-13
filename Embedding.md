@@ -3,52 +3,55 @@
 ## Zig
 
 ```zig
-var image = try pa.Image.init(allocator, io, "./example");
-defer image.deinit();
-var agent = pa.Agent.init(allocator, io, .{ .agent_id = agent_id });
+var agent = try pa.Agent.init(allocator, io, "./example", "entry", .{});
 defer agent.deinit();
 
-const output = try agent.call(allocator, &image, "entries.readonly", input, &.{.{
+const output = try agent.call(allocator, input, config, &.{.{
     .name = "peer",
     .agent = &peer,
-    .image = &peer_image,
-    .entry = "entries.default",
+    .config = peer_config,
 }});
 defer allocator.free(output);
 ```
 
-`Agent.init` requires a thread-safe allocator for `std.http.Client`; the call
-allocator must support concurrent batch Eval. Agent stores IO explicitly rather
-than recovering it from the HTTP client.
+The initialization allocator backs the compiled Image and `std.http.Client`; it
+must be thread-safe. The call allocator must also support concurrent batch Eval.
 
-Images and Imports are borrowed until the call's Futures settle. Agents may be
-called concurrently; `Agent.deinit` requires all calls to have finished. An
-omitted `AgentId` is generated. Image watching, publication, and retirement
-remain embedder policy.
+An Agent owns its Image, configured entry, HTTP client, and limits. Config and
+Imports are borrowed until the call's Futures settle. Agents may be called
+concurrently. All calls must finish before `Agent.deinit`.
+
+Trusted `require` uses standard Lua package searchers after Image and Import
+preloads. The embedder's working directory, environment, `package.path`, and
+`package.cpath` therefore affect third-party dependency loading. Replacing an
+Image means constructing and retiring an Agent.
 
 ## Effect 4 SDK
 
 ```ts
-const output = yield * agent.call("entries.readonly", input, [{
+const agent = yield * make({
+  sourceDir: "./example",
+  entryModule: "entry",
+});
+const output = yield * agent.call(input, config, [{
   name: "peer",
   agent: peer,
-  entry: "entries.default",
+  config: peerConfig,
 }]);
 ```
 
-`make` uses Effect Crypto when no `agentId` is supplied. Calls require
-`ChildProcessSpawner`; the SDK imports no runtime-specific or FFI API.
+Calls require `ChildProcessSpawner`; the SDK imports no runtime-specific or FFI
+API. The executable defaults to `portable-agent`. Each call starts one scoped
+`portable-agent call` process, writes one JSON request, closes stdin, and reads
+one JSON result. Scope interruption terminates the process group and escalates
+to a forced kill after one second. Callers choose any wall-clock timeout.
 
-Each call starts one scoped `agent call` process. The SDK writes one JSON
-request, closes stdin, and reads one JSON result. Interruption terminates the
-process. Bytes and Agent IDs use padded base64; records have no arbitrary size
-limit.
-
-The root Agent's binary executes the call. The request contains each distinct
-Agent once; flat Imports reference those Agents by index. Omitted limits use the
-binary's defaults.
+Input, config, and result bytes use padded base64. Protocol version 4 stores the
+source directory, entry module, and limits on each distinct Agent record. Flat
+Imports refer to those records by index. The root Agent's executable runs the
+call. Omitted limits use binary defaults.
 
 ## Distribution
 
-The default build links vendored Lua statically. `-Dsystem-lua=true` links an
-ABI-compatible dynamic Lua 5.5 installation.
+The default build produces `portable-agent` with vendored Lua linked statically.
+`-Dsystem-lua=true` links an ABI-compatible dynamic Lua 5.5 installation.

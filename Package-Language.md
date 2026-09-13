@@ -1,66 +1,116 @@
 # Package language
 
-Images compile recursive `.lua` and `.md` files into Lua module names:
+An Agent compiles recursive `.lua` and `.md` files from its source directory
+into Lua module names:
 
 ```text
-entries/default.lua -> entries.default
+zinc.md              -> zinc
 internal/core.lua    -> internal.core
 prompts/system.md    -> prompts.system
 ```
 
-`Image.init` stays beneath the source directory, does not follow file symlinks,
+Compilation stays beneath the source directory, does not follow file symlinks,
 rejects duplicate names, translates Markdown, and compiles every source once.
-All modules remain available to trusted Lua; `internal` is only a convention.
-The module name `pa` is reserved for runtime mechanisms. Trusted Lua loads it
-with `local pa = require("pa")`; no global `pa` exists.
+The Agent fixes one entry from those modules. The name `pa` is reserved.
 
-## Capabilities and publication
+Image and Import modules are registered in `package.preload`. Trusted code may
+also load third-party Lua and native modules through the normal package
+searchers. Those dependencies are trusted code, not part of the Image or the
+Eval sandbox.
 
-A module eligible as an entry, export, or Import returns a capability:
+## Entries and modules
 
-```lua
-local pa = require("pa")
-return pa.capability(call)
-```
-
-That alone does not publish it to Eval. A selected entry publishes capabilities
-explicitly:
+Private modules may return any Lua value. The configured entry returns a table
+with a function-valued `__call` metamethod. Every direct entry key must be a
+string and every direct value must be a function:
 
 ```lua
-local pa = require("pa")
-local read = require("capabilities.read")
-local write = require("capabilities.write")
-return pa.capability(main, { read = read, write = write })
+local operations = {
+  read = function(input, config)
+    return read(input, config)
+  end,
+  write = function(input, config)
+    return write(input, config)
+  end,
+}
+
+return setmetatable(operations, {
+  __call = function(self, input, config)
+    return run(self, input, config)
+  end,
+  __metatable = false,
+})
 ```
 
-Every export must already be a capability. Entry modules can share private
-factories while exposing different capability sets. Zig interprets none of that
-policy.
+The entry and its members exchange Lua strings. The root call receives config as
+its second explicit argument. Eval proxies pass the same config to entry
+members. PA does not interpret config.
 
-Caller Imports publish additional capability-returning entries under
-caller-selected names in trusted Lua and Eval. Eval `require` sees only selected
-exports and caller Imports.
+## Host operations
 
-Capabilities exchange Lua strings. `pa.agentid(capability)` returns the
-creator's 32-byte ID. Other Lua values and state remain private.
+Trusted code loads host operations with `local pa = require("pa")`.
+
+A filesystem root owns an open directory handle:
+
+```lua
+local files = pa.fs("/srv/package-data")
+local bytes = files.read("input.bin")
+files.write("output.bin", bytes)
+```
+
+HTTP and process calls are stateless:
+
+```lua
+local status, body = pa.http("https://example.com", "GET", "/data")
+local code, stdout, stderr = pa.process("/usr/bin/tool", { "--flag" }, body)
+```
+
+HTTP rejects redirects, authority changes in request paths, and connection-level
+headers. Process executables must be absolute paths. These operations are for
+trusted code only.
 
 ## Eval
 
-`pa.eval(source, input)` evaluates one source. Passing a source table runs
-independent trusted/restricted state pairs concurrently and returns results in
-source order.
+Trusted entry code selects a name-preserving view of its direct members:
+
+```lua
+local pa = require("pa")
+local view = config == "readonly" and { read = self.read } or self
+return pa.eval(view, source, input)
+```
+
+Each view value must be exactly `self[name]`; arbitrary closures, aliases,
+nested paths, and imported functions are rejected. Passing `self` selects every
+direct member. An Eval source receives the selected view and input:
+
+```lua
+local self, input = ...
+return self.read(input)
+```
+
+A source table runs independent trusted/restricted state pairs concurrently and
+returns results in source order.
+
+## Imports
+
+An Import names another configured Agent and carries config for that Agent.
+Trusted Lua and Eval use ordinary module access:
+
+```lua
+local peer = require("peer")
+return peer.transform(peer(input))
+```
+
+The imported entry retains its root call and direct members. An Agent cannot
+import itself; its own Image modules already use normal trusted `require`.
 
 ## Markdown
 
-Markdown translation passes its generated projector to
-`require("pa").document(projector)`. The result is a module-local callable
-function, not a table, so it cannot double as an extensible module namespace.
-Each call projects headings, prose, lists, tables, and non-Lua fences into a
-fresh table. Lua fences share module scope and may call `document()`; if none
-do, no table is materialized. A module without Lua fences returns the document
-function itself.
+Markdown translation passes a generated projector to
+`require("pa").document(projector)`. The result is a module-local function. Each
+call projects headings, prose, lists, tables, and non-Lua fences into a fresh
+table. Lua fences share module scope. A module without Lua fences returns the
+document function, so no table is built until it is called.
 
-A mixed private module exposes the complete document as an explicit member,
-such as `{ document = document, transform = transform }`, or consumes only a
-needed portion such as `document().System`. Mutating a projected table affects
-only that disposable result.
+A mixed private module may expose the document as an explicit member or consume
+only the sections it needs. Mutating a projected table affects that result only.
