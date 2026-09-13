@@ -6,8 +6,9 @@ An Agent call resolves an entry under a protected call:
 capability = require(entry)
 ```
 
-The module must return `pa.capability(call, exports?)`. A capability accepts and
-returns bytes and carries its creating Agent's `AgentId` for continuity, not
+The module must return a capability created by
+`require("pa").capability(call, exports?)`. A capability accepts and returns
+bytes and carries its creating Agent's `AgentId` for continuity, not
 authentication against trusted Image code.
 
 Every export must already be a capability. Returning a capability makes a
@@ -31,7 +32,7 @@ state, but Agent calls and batch Eval sources share no Lua state. Only bytes and
 Agent IDs cross states.
 
 Every Eval source has fresh trusted and restricted states. Batch sources run
-concurrently in input order. Eval has no `pa`, `package`, private globals,
+concurrently in input order. Eval has no `pa` module, `package`, private globals,
 filesystem or native loaders, `io`, `os`, `debug`, dynamic loading, protected
 calls, metatable access, or coroutines.
 

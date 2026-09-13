@@ -11,6 +11,6 @@ and limits. A root call and every Eval source own fresh selected and imported
 trusted states; every Eval source also owns a restricted state. Lua values never
 cross states.
 
-Trusted packages receive normal Lua libraries and `pa` host mechanisms. Eval
-receives restricted libraries and named capabilities. The Effect 4 SDK runs each
-call in one scoped child process.
+Trusted packages receive normal Lua libraries and load host mechanisms through
+`require("pa")`; no global `pa` exists. Eval receives restricted libraries and
+named capabilities. The Effect 4 SDK runs each call in one scoped child process.
