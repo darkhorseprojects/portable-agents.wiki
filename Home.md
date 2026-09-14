@@ -1,20 +1,45 @@
 # Portable Agents
 
-Portable Agents compiles Lua and Markdown packages and invokes one configured
-entry module in independent Lua 5.5 states.
+Portable Agents compiles Lua and Markdown into an Image and invokes one entry
+module in an isolated Lua 5.5 runtime. An Agent owns that Image, its HTTP
+client, and per-state limits.
 
-An `Agent` owns its compiled Image, HTTP client, and per-state limits. Each call
-supplies opaque input and package config bytes. Imports name configured external
-Agents and carry their own config.
+Only byte strings cross package, Eval, Import, and embedder boundaries. The
+package owns the meaning of input and config; Portable Agents does not parse
+either.
 
-Trusted package code and its third-party dependencies run with normal Lua
-libraries and standard `require`. Image and Import modules take precedence
-through `package.preload`; other Lua and native modules follow the normal
-package searchers. `require("pa")` provides host operations and Eval. There is
-no global `pa`.
+## Model
 
-Eval receives an allowlisted environment, selected entry functions as `self`,
-input bytes, and caller Imports. Every Eval source has fresh trusted and
-restricted states. Lua values never move between states.
+- **Image**: compiled `.lua` and `.md` modules.
+- **Agent**: an Image plus its entry module, client, and limits.
+- **Entry**: a callable table with direct callable members.
+- **Eval**: fresh restricted Lua states with selected entry members as `self`.
+- **Import**: another configured Agent exposed by name.
+- **Host**: trusted filesystem, HTTP, and process operations.
 
-The Effect 4 SDK runs each call in one scoped child process.
+## Start here
+
+```text
+package/
+  entry.lua
+  src/
+```
+
+```lua
+local entry = {
+    echo = function(input, config)
+        return input
+    end,
+}
+
+return setmetatable(entry, {
+    __call = function(_, input, config)
+        return input
+    end,
+    __metatable = false,
+})
+```
+
+Build an Agent with `sourceDir` pointing at `package/` and `entryModule` set to
+`entry`. Then read [Package language](Package-Language), [Host operations](Host-Operations),
+and [Eval and Imports](Eval-and-Imports).

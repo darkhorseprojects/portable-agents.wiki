@@ -1,0 +1,44 @@
+# Runtime and authority
+
+## Ownership
+
+An Agent owns one compiled Image, one configured entry module, an HTTP client,
+and default limits. Constructing an Agent compiles its source directory. Every
+call creates independent runtime state; Agents may be called concurrently.
+
+An Agent must outlive all calls and Imports that reference it. Call input,
+config, and result are borrowed only for the duration of the call. Lua values
+never cross runtime states.
+
+## Trust boundary
+
+Trusted package code has normal Lua libraries, Image modules, Import modules,
+and `require("pa")`. It may load third-party Lua and native modules. Eval gets
+only its selected entry functions, caller Imports, and its restricted standard
+library.
+
+Native modules are trusted code and are not contained by Lua allocation or
+instruction accounting. Embedders must treat them as part of the package's
+authority.
+
+## Limits and cancellation
+
+Each Lua state has an allocation quota and instruction quota. The current
+binary defaults are 16 MiB and 2,000,000 instructions. Limits apply separately
+to trusted and Eval states.
+
+Host operations and Eval share call cancellation. Portable Agents does not
+choose a wall-clock timeout; the embedder must provide one. The Effect SDK
+interrupts its child process when its scope is interrupted.
+
+## Authority graph
+
+Eval authority is:
+
+```text
+selected direct entry members + caller-provided Imports
+```
+
+A package must not treat input or config as an authority grant. The embedder
+should normally make Import edges downgrade-only, such as a trusted Agent
+importing a restricted Agent.

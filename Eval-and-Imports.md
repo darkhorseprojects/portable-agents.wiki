@@ -1,0 +1,60 @@
+# Eval and Imports
+
+## Eval views
+
+Trusted code selects a view from direct entry members:
+
+```lua
+local pa = require("pa")
+local view = { read = self.read }
+return pa.eval(view, source, input)
+```
+
+Each view value must be the exact corresponding direct entry function. Aliases,
+arbitrary closures, nested paths, and imported functions are rejected. Passing
+`self` selects every direct member; the entry's root call is never selected.
+
+## Eval environment
+
+Each source runs in a fresh restricted state. It receives:
+
+```lua
+local self, input = ...
+```
+
+The environment contains the base functions plus `math`, `string`, `table`, and
+`utf8`. It has no `pa`, `package`, filesystem, native loader, dynamic loader,
+protected-call function, metatable functions, or coroutine library.
+
+`require(name)` resolves only caller-provided Imports. A source must return a
+Lua string.
+
+## Single and batch sources
+
+A string source returns one string or raises a diagnostic. A table of sources
+runs independently and concurrently, returning results in source order:
+
+```lua
+{
+    { output = "complete" },
+    { error = "eval:2: unexpected symbol near ')'" },
+}
+```
+
+Each result contains exactly one of `output` or `error`. Ordinary source
+failures do not discard successful siblings. Cancellation remains a call-level
+failure. Diagnostics are bounded by the Eval state quota.
+
+## Imports
+
+An Import is another configured Agent supplied by the embedder. Trusted code
+can load it with ordinary `require`:
+
+```lua
+local peer = require("peer")
+return peer(input)
+```
+
+Eval can load the same Import by name. Its root call and direct members remain
+available. An Agent cannot import itself, and duplicate Import names are
+rejected. The embedder owns the actual Import graph and each Import's config.

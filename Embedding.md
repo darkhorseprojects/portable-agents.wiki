@@ -3,7 +3,7 @@
 ## Zig
 
 ```zig
-var agent = try pa.Agent.init(allocator, io, "./example", "entry", .{});
+var agent = try pa.Agent.init(allocator, io, "./package", "entry", .{});
 defer agent.deinit();
 
 const output = try agent.call(allocator, input, config, &.{.{
@@ -14,44 +14,48 @@ const output = try agent.call(allocator, input, config, &.{.{
 defer allocator.free(output);
 ```
 
-The initialization allocator backs the compiled Image and `std.http.Client`; it
-must be thread-safe. The call allocator must also support concurrent batch Eval.
+The initialization allocator backs the Image and HTTP client and must be
+thread-safe. The call allocator must support concurrent batch Eval. Agents may
+be called concurrently, but all calls must finish before `deinit`.
 
-An Agent owns its Image, configured entry, HTTP client, and limits. Config and
-Imports are borrowed until the call's Futures settle. Agents may be called
-concurrently. All calls must finish before `Agent.deinit`.
+## CLI
 
-Trusted `require` uses standard Lua package searchers after Image and Import
-preloads. The embedder's working directory, environment, `package.path`, and
-`package.cpath` therefore affect third-party dependency loading. Replacing an
-Image means constructing and retiring an Agent.
+```text
+agent check <source> <entry>
+agent call
+```
 
-## Effect 4 SDK
+`check` compiles and resolves an Image. `call` reads one protocol request from
+stdin and writes one protocol result to stdout.
+
+## Effect SDK
 
 ```ts
-const agent = yield * make({
-  sourceDir: "./example",
+const agent = yield* Agent.make({
+  sourceDir: "./package",
   entryModule: "entry",
 });
-const output = yield * agent.call(input, config, [{
+
+const output = yield* agent.call(input, config, [{
   name: "peer",
   agent: peer,
   config: peerConfig,
 }]);
 ```
 
-Calls require `ChildProcessSpawner`; the SDK imports no runtime-specific or FFI
-API. The executable defaults to `portable-agent`. Each call starts one scoped
-`portable-agent call` process, writes one JSON request, closes stdin, and reads
-one JSON result. Scope interruption terminates the process group and escalates
-to a forced kill after one second. Callers choose any wall-clock timeout.
+Each call starts one scoped `agent call` child process. Scope interruption
+terminates the process group and forces it down after one second. Choose the
+wall-clock timeout in the surrounding Effect program.
 
-Input, config, and result bytes use padded base64. Protocol version 4 stores the
-source directory, entry module, and limits on each distinct Agent record. Flat
-Imports refer to those records by index. The root Agent's executable runs the
-call. Omitted limits use binary defaults.
+## Protocol
+
+The CLI protocol is version 4. It carries source directories, entry modules,
+limits, flat Import records, and padded-base64 input/config bytes. The root
+Agent executes the request; Import records refer to other Agent records by
+index. Results are padded-base64 output bytes or a named error.
 
 ## Distribution
 
-The default build produces `portable-agent` with vendored Lua linked statically.
-`-Dsystem-lua=true` links an ABI-compatible dynamic Lua 5.5 installation.
+The default build links Lua statically. `-Dsystem-lua=true` uses a dynamic ABI-
+compatible Lua 5.5 installation. A distributed runtime must include the Lua
+modules and native modules required by the package.
