@@ -5,7 +5,7 @@ into Lua module names:
 
 ```text
 zinc.md              -> zinc
-internal/core.lua    -> internal.core
+src/core.lua         -> src.core
 prompts/system.md    -> prompts.system
 ```
 
