@@ -12,13 +12,14 @@ members that validate their byte protocols.
 ## Filesystem
 
 ```lua
-local root = pa.fs("/srv/data")
-local bytes = root.read("notes.txt")
-root.write("notes.txt", bytes)
+local root <close> = pa.fs("/srv/data")
+local bytes = root:read("notes.txt")
+root:write("notes.txt", bytes)
 ```
 
-`pa.fs(root)` opens a directory and returns `read(path)` and `write(path,
-bytes)`. Paths are nonempty and relative to the opened root. Absolute paths,
+`pa.fs(root)` returns a closeable directory capability with `:read(path)` and
+`:write(path, bytes)`. Paths are nonempty and relative to the opened root. The
+root itself must not be a symlink. Absolute paths,
 backslashes, `.` and `..` components, NUL bytes, and symlink traversal are
 rejected. Writes replace files atomically and synchronously.
 

@@ -36,14 +36,16 @@ runs independently and concurrently, returning results in source order:
 
 ```lua
 {
-    { output = "complete" },
-    { error = "eval:2: unexpected symbol near ')'" },
+    { true,  "complete" },
+    { false, "eval:2: unexpected symbol near ')'" },
 }
 ```
 
-Each result contains exactly one of `output` or `error`. Ordinary source
-failures do not discard successful siblings. Cancellation remains a call-level
-failure. Diagnostics are bounded by the Eval state quota.
+Each result is a `pcall`-style `{ ok, value }` tuple. On success, `value` is
+the output string; on failure, it is the diagnostic string. Ordinary source
+failures do not discard successful siblings. Cancellation, allocation, and
+runtime setup failures remain call-level failures. Diagnostics are bounded by
+the Eval state quota.
 
 ## Imports
 
