@@ -2,9 +2,10 @@
 
 ## Ownership
 
-An Agent owns one compiled Image, one configured entry module, an HTTP client,
-and default limits. Constructing an Agent compiles its source directory. Every
-call creates independent runtime state; Agents may be called concurrently.
+An Agent owns one compiled Image, its package source directory capability, one
+configured entry module, an HTTP client, and default limits. Constructing an
+Agent compiles and opens its source directory. Every call creates independent
+runtime state; Agents may be called concurrently.
 
 An Agent must outlive all calls and Imports that reference it. Call input,
 config, and result are borrowed only for the duration of the call. Lua values
