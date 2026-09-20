@@ -22,9 +22,10 @@ Each source runs in a fresh restricted state. It receives:
 local self, input = ...
 ```
 
-The environment contains the base functions, `setmetatable`, `math`, `string`,
-`table`, and `utf8`. It has no `pa`, `package`, filesystem, native loader,
-dynamic loader, protected-call function, `getmetatable`, or coroutine library.
+The environment contains restricted base functions, `math`, `string`, `table`,
+and `utf8`. `callable(table, function)` installs only a locked `__call`
+metamethod. General metatable access, `pa`, `package`, filesystem, native and
+dynamic loaders, protected calls, and coroutines are unavailable.
 
 `require(name)` resolves only caller-provided Imports. A source may return nil,
 a boolean, number, string, or acyclic table. Non-string results are rendered as
