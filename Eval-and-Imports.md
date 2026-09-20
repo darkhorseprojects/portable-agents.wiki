@@ -7,7 +7,7 @@ Trusted code selects a view from direct entry members:
 ```lua
 local pa = require("pa")
 local view = { read = self.read }
-return pa.eval(view, source, input)
+return pa.eval(view, sources, input)
 ```
 
 Each view value must be the exact corresponding direct entry function. Aliases,
@@ -22,17 +22,18 @@ Each source runs in a fresh restricted state. It receives:
 local self, input = ...
 ```
 
-The environment contains the base functions plus `math`, `string`, `table`, and
-`utf8`. It has no `pa`, `package`, filesystem, native loader, dynamic loader,
-protected-call function, metatable functions, or coroutine library.
+The environment contains the base functions, `setmetatable`, `math`, `string`,
+`table`, and `utf8`. It has no `pa`, `package`, filesystem, native loader,
+dynamic loader, protected-call function, `getmetatable`, or coroutine library.
 
-`require(name)` resolves only caller-provided Imports. A source must return a
-Lua string.
+`require(name)` resolves only caller-provided Imports. A source may return nil,
+a boolean, number, string, or acyclic table. Non-string results are rendered as
+Lua text.
 
-## Single and batch sources
+## Sources
 
-A string source returns one string or raises a diagnostic. A table of sources
-runs independently and concurrently, returning results in source order:
+The source table runs independently and concurrently, returning results in
+source order:
 
 ```lua
 {
@@ -42,7 +43,7 @@ runs independently and concurrently, returning results in source order:
 ```
 
 Each result is a `pcall`-style `{ ok, value }` tuple. On success, `value` is
-the output string; on failure, it is the diagnostic string. Ordinary source
+the rendered output; on failure, it is the diagnostic string. Ordinary source
 failures do not discard successful siblings. Cancellation, allocation, and
 runtime setup failures remain call-level failures. Diagnostics are bounded by
 the Eval state quota.
