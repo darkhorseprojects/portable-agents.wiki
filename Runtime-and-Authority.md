@@ -5,11 +5,14 @@
 An Agent owns one compiled Image, its package source directory capability, one
 configured entry module, an HTTP client, and default limits. Constructing an
 Agent compiles and opens its source directory. Every call creates independent
-runtime state; Agents may be called concurrently.
+runtime state; Agents may be called concurrently. The Effect SDK may set the
+child working directory and an exact child environment without changing package
+input, config, or authority.
 
 An Agent must outlive all calls and Imports that reference it. Call input,
-config, and result are borrowed only for the duration of the call. Lua values
-never cross runtime states.
+config, emitted bytes, and result are borrowed only for the duration of the
+call. Lua values never cross runtime states. `pa.emit` synchronously sends
+opaque bytes to a streaming embedder and is a no-op when emissions are disabled.
 
 ## Trust boundary
 

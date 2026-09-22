@@ -26,7 +26,7 @@ agent call
 ```
 
 `check` compiles and resolves an Image. `call` reads one protocol request from
-stdin and writes one protocol result to stdout.
+stdin and writes newline-delimited protocol frames to stdout.
 
 ## Effect SDK
 
@@ -34,6 +34,12 @@ stdin and writes one protocol result to stdout.
 const agent = yield* Agent.make({
   sourceDir: "./package",
   entryModule: "entry",
+  cwd: "/srv/agent",
+  environment: {
+    HOME: "/srv/agent",
+    LUA_PATH: "/srv/agent/runtime/lua/?.lua",
+    LUA_CPATH: "/srv/agent/runtime/lib/?.so",
+  },
 });
 
 const output = yield* agent.call(input, config, [{
@@ -41,21 +47,43 @@ const output = yield* agent.call(input, config, [{
   agent: peer,
   config: peerConfig,
 }]);
+
+const events = agent.stream(input, config);
+yield* events.pipe(Stream.runForEach((event) =>
+  Effect.sync(() => {
+    if (event.type === "emit") consume(event.output);
+    else complete(event.output);
+  })
+));
 ```
 
-Each call starts one scoped `agent call` child process. Scope interruption
-terminates the process group and forces it down after one second. Choose the
-wall-clock timeout in the surrounding Effect program.
+Provide the Effect `ChildProcessSpawner` for the host runtime around the call;
+for example, Node-compatible runtimes can provide `NodeServices.layer` from
+`@effect/platform-node`.
+
+Each call starts one scoped `agent call` child process. `cwd` sets its working
+directory. Supplying `environment` replaces the inherited environment exactly;
+omitting it inherits the SDK process environment. Scope interruption terminates
+the process group and forces it down after one second. Choose the wall-clock
+timeout in the surrounding Effect program.
 
 ## Protocol
 
-The CLI protocol is version 4. It carries source directories, entry modules,
-limits, flat Import records, and padded-base64 input/config bytes. The root
-Agent executes the request; Import records refer to other Agent records by
-index. Results are padded-base64 output bytes or a named error.
+The CLI protocol is version 1. It carries an emission flag, source directories,
+entry modules, limits, flat Import records, and padded-base64 input/config
+bytes. The root Agent executes the request; Import records refer to other Agent
+records by index. Responses are newline-delimited JSON frames containing
+padded-base64 emitted bytes followed by exactly one padded-base64 result or a
+named error.
+
+Trusted package code may call `pa.emit(bytes)`. Emissions are synchronous and
+ordered across root, Import, nested, and Eval runtimes. They are delivered when
+`Agent.stream` enables them and are otherwise discarded. Portable Agents does
+not interpret emitted bytes.
 
 ## Distribution
 
 The default build links Lua statically. `-Dsystem-lua=true` uses a dynamic ABI-
 compatible Lua 5.5 installation. A distributed runtime must include the Lua
-modules and native modules required by the package.
+modules and native modules required by the package and expose them through the
+child environment's standard Lua search paths.
