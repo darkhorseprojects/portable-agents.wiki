@@ -11,8 +11,7 @@ input, config, or authority.
 
 An Agent must outlive all calls and Imports that reference it. Call input,
 config, emitted bytes, and result are borrowed only for the duration of the
-call. Lua values never cross runtime states. `pa.emit` synchronously sends
-opaque bytes to a streaming embedder and is a no-op when emissions are disabled.
+call. Lua values never cross runtime states. `pa.emit` sends complete opaque bytes and `pa.emit_delta` sends typed content/reasoning chunks to a streaming embedder; both are no-ops when emissions are disabled. `pa.log` carries bounded stage names separately from user-visible output. Lua failures retain bounded traceback details for operator-side inspection.
 
 ## Trust boundary
 
@@ -29,7 +28,7 @@ Each Lua state has an allocation quota and instruction quota. The current
 binary defaults are 16 MiB and 2,000,000 instructions. Limits apply separately
 to trusted and Eval states.
 
-Host operations and Eval share call cancellation. Portable Agents does not
+Host operations and Eval share call cancellation. `pa.http` can enforce a byte limit while buffering or invoke an `on_chunk(status, bytes)` callback under that limit; the response request is released if interrupted. Portable Agents does not
 choose a wall-clock timeout; the embedder must provide one. The Effect SDK
 interrupts its child process when its scope is interrupted.
 

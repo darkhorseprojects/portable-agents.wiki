@@ -48,7 +48,9 @@ const events = agent.stream(input, config);
 yield* events.pipe(Stream.runForEach((event) =>
   Effect.sync(() => {
     if (event.type === "emit") consume(event.output);
-    else complete(event.output);
+    if (event.type === "delta") append(event.kind, event.output);
+    if (event.type === "log") recordStage(event.stage);
+    if (event.type === "result") complete(event.output);
   })
 ));
 ```
@@ -69,15 +71,13 @@ The CLI protocol is version 1. It carries an emission flag, source directories,
 entry modules, limits, flat Import records, and padded-base64 input/config
 bytes. The root Agent executes the request; Import records refer to other Agent
 records by index. Responses are newline-delimited JSON frames containing
-padded-base64 emitted bytes followed by exactly one padded-base64 result or a
-named error.
+padded-base64 emitted bytes, optional typed content/reasoning deltas and diagnostics, followed by exactly one padded-base64 result or a named error. The SDK preserves the most recent bounded Lua traceback in `AgentError.detail`; never surface it to an untrusted user.
 
 A granted Import is accessed with `require("peer").member(arg1, arg2)`. Its member implementation receives its private opaque config first, then those native Lua arguments; the caller cannot pass or replace the private config. The byte-oriented module `__call` remains the external Agent boundary. Trusted package code can inspect grant names with `require("pa").imports()`.
 
-Trusted package code may call `pa.emit(bytes)`. Emissions are synchronous and
-ordered across root, Import, nested, and Eval runtimes. They are delivered when
-`Agent.stream` enables them and are otherwise discarded. Portable Agents does
-not interpret emitted bytes.
+Trusted package code may call `pa.emit(bytes)` for complete messages and `pa.emit_delta("content" | "reasoning", bytes)` for incremental text. Emissions are synchronous and ordered across root, Import, nested, and Eval runtimes. They are delivered when `Agent.stream` enables them and are otherwise discarded. `pa.log(stage)` emits a bounded alphanumeric stage name as an operator-only diagnostic. Portable Agents does not interpret emitted bytes.
+
+`pa.http(origin, method, path, body?, headers?, maximum_bytes?, on_chunk?)` retains its buffered `(status, body)` result without `on_chunk`. With a positive `maximum_bytes` and callback, it invokes `on_chunk(status, bytes)` for each bounded response chunk and returns `status` after EOF. Cancellation interrupts reads; the byte limit applies to buffered and streamed responses.
 
 ## Distribution
 
