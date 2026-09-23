@@ -17,9 +17,7 @@ opaque bytes to a streaming embedder and is a no-op when emissions are disabled.
 ## Trust boundary
 
 Trusted package code has normal Lua libraries, Image modules, Import modules,
-and `require("pa")`. It may load third-party Lua and native modules. Eval gets
-only its selected entry functions, caller Imports, and its restricted standard
-library.
+and `require("pa")`. It loads pure Lua dependencies from the Image and native modules from `sourceDir/native/`. Eval gets only its selected entry functions, caller Imports through `require(name)`, and its restricted standard library. `pa.imports()` lists grants for trusted package code; opaque config cannot add one.
 
 Native modules are trusted code and are not contained by Lua allocation or
 instruction accounting. Embedders must treat them as part of the package's

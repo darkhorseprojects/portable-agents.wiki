@@ -35,11 +35,7 @@ const agent = yield* Agent.make({
   sourceDir: "./package",
   entryModule: "entry",
   cwd: "/srv/agent",
-  environment: {
-    HOME: "/srv/agent",
-    LUA_PATH: "/srv/agent/runtime/lua/?.lua",
-    LUA_CPATH: "/srv/agent/runtime/lib/?.so",
-  },
+  environment: { HOME: "/srv/agent" },
 });
 
 const output = yield* agent.call(input, config, [{
@@ -84,6 +80,4 @@ not interpret emitted bytes.
 ## Distribution
 
 The default build links Lua statically. `-Dsystem-lua=true` uses a dynamic ABI-
-compatible Lua 5.5 installation. A distributed runtime must include the Lua
-modules and native modules required by the package and expose them through the
-child environment's standard Lua search paths.
+compatible Lua 5.5 installation. The OS loader must be able to find the ABI-compatible dynamic Lua library before PA starts. PA compiles package-local pure Lua modules into its Image and resolves native modules from `sourceDir/native/` (`.so` on Unix, `.dll` on Windows); no Lua search-path environment variables are required. PA Import members transfer positional native Lua values, and `pa.imports()` lists the names granted to the current call.
