@@ -82,4 +82,4 @@ not interpret emitted bytes.
 ## Distribution
 
 The default build links Lua statically. `-Dsystem-lua=true` uses a dynamic ABI-
-compatible Lua 5.5 installation. The OS loader must be able to find the ABI-compatible dynamic Lua library before PA starts. PA compiles package-local pure Lua modules into its Image and resolves native modules from `sourceDir/native/` (`.so` on Unix, `.dll` on Windows); no Lua search-path environment variables are required. PA Import members transfer positional native Lua values, and `pa.imports()` lists the names granted to the current call.
+compatible Lua 5.5 installation. The OS loader must be able to find the ABI-compatible dynamic Lua library before PA starts. PA compiles package-local pure Lua modules into its Image and resolves native modules from the opened source directory's absolute `native/` path (`.so` on Unix, `.dll` on Windows). It clears `package.path` and restricts `package.cpath` to that one pattern; Lua search-path environment variables cannot add modules. PA Import members transfer positional native Lua values, and `pa.imports()` lists the names granted to the current call.
