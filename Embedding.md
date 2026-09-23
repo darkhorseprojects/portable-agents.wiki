@@ -72,6 +72,8 @@ records by index. Responses are newline-delimited JSON frames containing
 padded-base64 emitted bytes followed by exactly one padded-base64 result or a
 named error.
 
+A granted Import is accessed with `require("peer").member(arg1, arg2)`. Its member implementation receives its private opaque config first, then those native Lua arguments; the caller cannot pass or replace the private config. The byte-oriented module `__call` remains the external Agent boundary. Trusted package code can inspect grant names with `require("pa").imports()`.
+
 Trusted package code may call `pa.emit(bytes)`. Emissions are synchronous and
 ordered across root, Import, nested, and Eval runtimes. They are delivered when
 `Agent.stream` enables them and are otherwise discarded. Portable Agents does
