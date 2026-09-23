@@ -11,7 +11,7 @@ input, config, or authority.
 
 An Agent must outlive all calls and Imports that reference it. Call input,
 config, emitted bytes, and result are borrowed only for the duration of the
-call. Lua values never cross runtime states. `pa.emit` sends complete opaque bytes and `pa.emit_delta` sends typed content/reasoning chunks to a streaming embedder; both are no-ops when emissions are disabled. `pa.log` carries bounded stage names separately from user-visible output. Lua failures retain bounded traceback details for operator-side inspection.
+call. Lua values never cross runtime states. `pa.emit(bytes)` starts an opaque message and `pa.emit(bytes, "append")` extends its current tail; both are no-ops when emissions are disabled. PA does not interpret model reasoning or content. `pa.log` carries bounded stage names separately from user-visible output. Lua failures retain bounded traceback details for operator-side inspection.
 
 ## Trust boundary
 
